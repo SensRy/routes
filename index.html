@@ -47,7 +47,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:13px;max-width:90vw;text-align:center}
 .camp{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px #0009;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .camp svg{transform:rotate(45deg)}
-.camp.ok{background:#2fa85a}.camp.dry{background:#d99a16}.camp.x4{background:#d6452c}
+.camp.ok{background:#2fa85a}.camp.fish{background:#2f7fe0}.camp.dry{background:#d99a16}.camp.x4{background:#d6452c}
 #camps[hidden],#routes[hidden],.camp[hidden]{display:none}
 #routes h3{margin:14px 0 6px;font-size:16px}
 #camps h3{margin:14px 0 6px;font-size:16px}
@@ -144,15 +144,17 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <p class="note">Маршрут до любого кемпинга строится кнопкой «Маршрут сюда» в его карточке. Свой маршрут: включите ✎ и ставьте точки по карте; если дороги нет в картах (как от Бартогая на Ассы), выключите «По дорогам» и ведите точки по колее на снимке. Сохранённые маршруты хранятся в этом браузере.</p>
   </section>
   <section id="camps" hidden>
-    <h3>Места для кемпинга</h3>
+    <h3>Кемпинги и озёра</h3>
     <div class="chips" id="cf">
       <button data-f="all" class="on">Все</button>
       <button data-f="car">Проедет легковая</button>
-      <button data-f="wild">Без нацпарков</button>
+      <button data-f="wild">Бесплатно</button>
+      <button data-f="fish">Платная рыбалка</button>
+      <button data-f="lake">Озёра по снимку</button>
       <button data-f="near">До 2 ч езды</button>
     </div>
     <div class="cl" id="clist"></div>
-    <p class="note">Цвет: зелёный — проедет обычная машина, жёлтый — только в сухую погоду, красный — нужен полный привод. Время езды от дома по расчёту маршрутизатора, в горах закладывайте больше. Точки «по снимку» найдены на спутнике: подъезд виден, но на месте никто не проверял.</p>
+    <p class="note">Цвет: синий — платная рыбалка; зелёный — проедет обычная машина, жёлтый — только в сухую погоду, красный — нужен полный привод. Время езды от дома по расчёту маршрутизатора, в горах закладывайте больше. Рыбалка — платные базы из 2ГИС (цены с пометкой «2024» могли вырасти). Озёра и точки «по снимку» найдены на спутнике и в OSM: подъезд виден, но на месте никто не проверял.</p>
   </section>
   <p class="note" id="note">Точки можно перетаскивать. В режиме ✎ касание карты добавляет точку. Высоты считаются по цифровой модели рельефа, крутизна по отрезкам примерно 200 м.</p>
 </section>
@@ -463,15 +465,38 @@ const CAMPS=[
  {n:'Кольсай, у реки ниже озера',la:43.0151,lo:78.3422,km:292,h:5.2,acc:'ok',park:1,src:'отчёт',d:'Стоянка у реки в еловом ущелье ниже озёр. В нацпарке — уточните зоны и сбор на въезде.'},
  {n:'Озеро Каинды',la:42.9846,lo:78.466,km:275,h:4.8,acc:'x4',park:1,src:'сайт парка',d:'Затопленный лес. Последние 10–12 км только на внедорожнике: из Саты ездят на местных 4×4 за 10–15 тыс. ₸ туда-обратно.'},
  {n:'Тузколь, западный берег',la:43.003,lo:79.968,km:333,h:5.6,acc:'dry',park:0,src:'по снимку',d:'Солёное озеро в степи, при ясной погоде виден Хан-Тенгри. Ровные луга у воды, колеи с севера. Очень малолюдно, ночью холодно даже летом.'},
- {n:'Алтын-Эмель',la:43.9907,lo:79.2408,km:329,h:5.9,acc:'dry',park:1,src:'отчёт',d:'Нацпарк: нужен пропуск, ночёвка только в разрешённых зонах, регистрируетесь при покупке. Дороги грунтовые, но проходимы без полного привода.'}
+ {n:'Алтын-Эмель',la:43.9907,lo:79.2408,km:329,h:5.9,acc:'dry',park:1,src:'отчёт',d:'Нацпарк: нужен пропуск, ночёвка только в разрешённых зонах, регистрируетесь при покупке. Дороги грунтовые, но проходимы без полного привода.'},
+{n:"Озеро «Октябрьское №3» (Айнабулак-3)",la:43.5165,lo:77.2369,km:56,h:1.0,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Рыболовный центр у села Космос, рейтинг 4,4. По отзывам вход около 6 000 ₸ и 3 000 ₸ за две удочки; есть беседки, туалет, можно на ночь. Купаться и лодки нельзя."},
+{n:"Озеро Космос",la:43.5218,lo:77.2801,km:61,h:0.9,acc:'dry',park:0,cat:'fish',src:"2ГИС",d:"Платный вход и рыбалка, рейтинг 2,3: в отзывах жалуются на поборы и слабый клёв. Купаться нельзя."},
+{n:"Озеро Тенир",la:43.4172,lo:76.7297,km:36,h:0.7,acc:'ok',park:0,cat:'fish',src:"2ГИС, цены 2024",d:"Карасайский район, у Елтая, рейтинг 4,5. В 2024 году: 3 000 ₸ день, 4 000 ₸ сутки, 2 кг улова включены. Сазан, амур, лещ, раки."},
+{n:"Созталгарское озеро",la:43.5763,lo:77.25,km:63,h:1.0,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Платная рыбалка на Созталгарском водохранилище. Условия уточняйте по телефону из 2ГИС."},
+{n:"Озеро Тулпар",la:43.7124,lo:77.2308,km:76,h:1.2,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Рыболовный центр у Нуры, Талгарский район, рейтинг 4,7."},
+{n:"Озеро Радуга",la:43.1668,lo:76.7121,km:20,h:0.4,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Небольшой рыболовный центр в Кыргауылды, рейтинг 4,9 при малом числе оценок."},
+{n:"Восемь озёр",la:43.5046,lo:77.143,km:49,h:0.7,acc:'ok',park:0,cat:'fish',src:"2ГИС, цены 2024",d:"Большой курорт у Теренкары: 1 200 га, 68 мостков. Нужна путёвка (в 2024 — 2 500–3 000 ₸), без неё штраф. Щука, судак, сазан, окунь."},
+{n:"Бентовские озёра",la:43.4678,lo:76.9289,km:31,h:0.6,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Рыболовный центр у Коккайнара, Илийский район, рейтинг 3,9."},
+{n:"Рыбацкая усадьба (К-32)",la:43.4457,lo:76.7138,km:45,h:0.8,acc:'ok',park:0,cat:'fish',src:"2ГИС, цены 2024",d:"База на большом водохранилище К-32 у Междуреченского. В 2024: мужчины 5 000–7 000 ₸ день, есть суточный тариф."},
+{n:"Акшийская усадьба",la:43.5353,lo:77.6297,km:86,h:1.1,acc:'ok',park:0,cat:'fish',src:"2ГИС, цены 2024",d:"У трассы на Хоргос. Карп, сазан, амур, форель, осётр; в 2024 — 7 000 ₸ день, до 10 000 ₸ сутки."},
+{n:"Фазенда «У Михалыча»",la:43.2964,lo:77.382,km:47,h:0.9,acc:'ok',park:0,cat:'fish',src:"2ГИС, цены 2024",d:"Абдрахмановское ущелье у Рыскулова: большое озеро и форелевый пруд. В 2024 путёвка 8 000 ₸ с 2 кг улова."},
+{n:"Первомайские пруды",la:43.3952,lo:76.9097,km:23,h:0.4,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Цепочка прудов на северной окраине города, рядом с парком лотосов. Ближайшая платная рыбалка, на природу не похоже."},
+{n:"Озеро «Африка» (Дмитриевка)",la:43.5378,lo:77.0586,km:42,h:0.7,acc:'ok',park:0,cat:'fish',src:"2ГИС",d:"Рыболовный центр у Байсерке, рейтинг 2,4."},
+{n:"Водохранилище К-28 (Енбекши)",la:43.2775,lo:76.5285,km:42,h:0.7,acc:'dry',park:0,cat:'lake',src:"OSM + снимок",d:"Около 59 га в степи под горами, вокруг поля и колеи, построек у воды не видно. В 2ГИС отмечено как водохранилище без базы. Кто арендует — не проверено."},
+{n:"Нижнее Теренкаринское",la:43.517,lo:76.9882,km:40,h:0.6,acc:'dry',park:0,cat:'lake',src:"OSM + снимок",d:"Узкое водохранилище в степной балке у трассы, около 31 га. Берега открытые, баз не видно."},
+{n:"Созталгарское-2",la:43.5941,lo:77.2565,km:66,h:1.2,acc:'dry',park:0,cat:'lake',src:"OSM + снимок",d:"Около 34 га среди полей, в 2 км от платного Созталгарского. Построек у воды не видно."},
+{n:"Лель-2",la:43.5391,lo:77.3609,km:67,h:1.0,acc:'dry',park:0,cat:'lake',src:"OSM + снимок",d:"Узкий вытянутый накопитель среди полей, около 20 га."},
+{n:"Накопитель у Кульджинского тракта",la:43.602,lo:77.5927,km:89,h:1.3,acc:'dry',park:0,cat:'lake',src:"снимок",d:"Около 46 га, безымянный, вокруг степь и поля, построек нет. Последние ~500 м по колее."},
+{n:"Накопитель с постройками",la:43.6439,lo:77.6029,km:95,h:1.4,acc:'dry',park:0,cat:'lake',src:"снимок",d:"Около 54 га, безымянный. На берегу видны постройки — возможно, база или рыбхоз; уточняйте на месте."},
+{n:"Озёра Жаманкум",la:43.6354,lo:76.7584,km:63,h:1.3,acc:'dry',park:0,cat:'lake',src:"OSM + снимок",d:"Группа озёр среди песков к северу от города, крупнейшее около 94 га. Последние ~700 м по колее, местами песок — легковой осторожно."},
+{n:"Накопитель у Нуры",la:43.641,lo:77.2067,km:76,h:1.4,acc:'dry',park:0,cat:'lake',src:"OSM + снимок",d:"Узкое водохранилище около 30 га среди полей, построек не видно."}
 ];
 const ACC={ok:'легковая проедет',dry:'в сухую погоду',x4:'нужен 4×4'};
 const tent='<svg width="16" height="14" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1 1 17h18L10 1Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 9 7 17h6l-3-8Z" fill="#fff"/></svg>';
+const fishI='<svg width="18" height="12" viewBox="0 0 24 14" aria-hidden="true"><path d="M2 7c3-5 10-6 15-1l5-4v10l-5-4C12 13 5 12 2 7Z" fill="#fff"/></svg>';
+const dropI='<svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 1C4 5 1 8 1 11a5 5 0 0 0 10 0c0-3-3-6-5-10Z" fill="#fff"/></svg>';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let campOn=false,campMk=[],cf='all';
 function campHtml(c,i){
   return '<div class="pp"><h4>'+esc(c.n)+'</h4>'+
-   '<span class="tag">'+ACC[c.acc]+'</span><span class="tag">'+(c.park?'нацпарк / платно':'дикое место')+'</span><span class="tag">'+esc(c.src)+'</span>'+
+   '<span class="tag">'+ACC[c.acc]+'</span><span class="tag">'+(c.cat==='fish'?'платная рыбалка':c.cat==='lake'?'накопитель, статус не проверен':c.park?'нацпарк / платно':'дикое место')+'</span><span class="tag">'+esc(c.src)+'</span>'+
    '<p>≈ '+c.km+' км, '+String(c.h).replace('.',',')+' ч от дома</p><p>'+esc(c.d)+'</p>'+
    '<p style="color:#9fb0a5">'+c.la.toFixed(4)+', '+c.lo.toFixed(4)+'</p>'+
    '<div class="row"><button data-go="'+i+'">Маршрут сюда</button><button data-look="'+i+'">Смотреть в 3D</button></div></div>';
@@ -484,9 +509,9 @@ document.addEventListener('click',e=>{
   if(g)goTo(CAMPS[+g.dataset.go]);if(l)look(CAMPS[+l.dataset.look]);
 });
 function campList(){
-  const f={all:()=>1,car:c=>c.acc==='ok',wild:c=>!c.park,near:c=>c.h<=2.2}[cf];
+  const f={all:()=>1,car:c=>c.acc==='ok',wild:c=>!c.park&&c.cat!=='fish',fish:c=>c.cat==='fish',lake:c=>c.cat==='lake',near:c=>c.h<=2.2}[cf];
   $('clist').innerHTML=CAMPS.map((c,i)=>[c,i]).filter(([c])=>f(c)).sort((a,b)=>a[0].h-b[0].h).map(([c,i])=>
-   '<button class="ci" data-ci="'+i+'"><i style="background:'+({ok:'#2fa85a',dry:'#d99a16',x4:'#d6452c'})[c.acc]+'"></i><span><b>'+esc(c.n)+'</b><small>'+(c.park?'нацпарк':'дикое')+' · '+ACC[c.acc]+' · '+esc(c.src)+'</small></span><em>'+String(c.h).replace('.',',')+' ч</em></button>').join('');
+   '<button class="ci" data-ci="'+i+'"><i style="background:'+(c.cat==='fish'?'#2f7fe0':({ok:'#2fa85a',dry:'#d99a16',x4:'#d6452c'})[c.acc])+'"></i><span><b>'+esc(c.n)+'</b><small>'+(c.cat==='fish'?'платно':c.cat==='lake'?'озеро':c.park?'нацпарк':'дикое')+' · '+ACC[c.acc]+' · '+esc(c.src)+'</small></span><em>'+String(c.h).replace('.',',')+' ч</em></button>').join('');
   campMk.forEach((m,i)=>{m.getElement().hidden=!f(CAMPS[i])});
 }
 $('clist').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const i=+b.dataset.ci;if(!wide())$('sheet').classList.add('min');campMk.forEach(m=>m.getPopup().isOpen()&&m.togglePopup());look(CAMPS[i]);campMk[i].togglePopup()};
@@ -494,7 +519,7 @@ $('cf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;cf=b.datas
 $('bCamp').onclick=()=>{
   campOn=!campOn;$('bCamp').classList.toggle('on',campOn);$('camps').hidden=!campOn;
   if(campOn){
-    if(!campMk.length)campMk=CAMPS.map((c,i)=>{const el=document.createElement('div');el.className='camp '+(c.acc==='x4'?'x4':c.acc);el.innerHTML=tent;el.title=c.n;
+    if(!campMk.length)campMk=CAMPS.map((c,i)=>{const el=document.createElement('div');el.className='camp '+(c.cat==='fish'?'fish':c.acc==='x4'?'x4':c.acc);el.innerHTML=c.cat==='fish'?fishI:c.cat==='lake'?dropI:tent;el.title=c.n;
       return new maplibregl.Marker({element:el,anchor:'bottom-left'}).setLngLat([c.lo,c.la]).setPopup(new maplibregl.Popup({anchor:'top',offset:[16,6],maxWidth:'300px'}).setHTML(campHtml(c,i)))});
     campMk.forEach(m=>m.addTo(map));campList();
     const b=new maplibregl.LngLatBounds();CAMPS.forEach(c=>b.extend([c.lo,c.la]));b.extend(DEFAULT_WPS[0]);
