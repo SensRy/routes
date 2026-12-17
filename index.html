@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Маршруты">
+<meta name="theme-color" content="#0f1713">
+<title>Маршруты · Ассы</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1713;--panel:rgba(15,23,19,.92);--ink:#eef3ee;--mute:#9fb0a5;--line:#2a3a31;--acc:#ffcc33;--ok:#3ecf6e;--warn:#ffb020;--hot:#ff5a3c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Manrope,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#map{position:absolute;inset:0}
+button,label.btn{font:inherit;color:var(--ink);background:#1c2a22;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button.on{background:var(--acc);color:#141a10;border-color:var(--acc);font-weight:700}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));display:flex;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{background:var(--panel);border-radius:12px;padding:8px 12px;font-weight:800;margin-right:auto;line-height:1.15}
+.brand small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.top button{background:var(--panel);backdrop-filter:blur(6px)}
+.top button.on{background:var(--acc);color:#141a10}
+.maplibregl-ctrl-top-right{top:calc(env(safe-area-inset-top,0px) + 62px)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);backdrop-filter:blur(10px);border-radius:18px 18px 0 0;padding:8px max(14px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(14px,env(safe-area-inset-right,0px));max-height:62vh;overflow-y:auto;transition:transform .25s}
+.sheet.min{transform:translateY(calc(100% - 128px - env(safe-area-inset-bottom,0px)))}
+.grab{width:44px;height:5px;border-radius:3px;background:#3c4d43;margin:2px auto 8px;border:0;padding:0;min-height:5px;display:block}
+.grabhit{display:block;width:100%;background:none;border:0;min-height:22px;padding:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stat{padding:4px 2px}
+.stat b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.stat span{color:var(--mute);font-size:12px}
+.live{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.live .stat b{font-size:22px;color:var(--acc)}
+.live.off{opacity:.45}
+@media(max-width:420px){.live{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:18px}.live .stat b{font-size:20px}}
+#prof{width:100%;height:120px;display:block;margin-top:10px;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+#msg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-size:13px;max-width:90vw;text-align:center}
+.camp{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px #0009;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.camp svg{transform:rotate(45deg)}
+.camp.ok{background:#2fa85a}.camp.dry{background:#d99a16}.camp.x4{background:#d6452c}
+#camps[hidden],.camp[hidden]{display:none}
+#camps h3{margin:14px 0 6px;font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chips button{min-height:36px;font-size:13px;padding:0 10px}
+.cl{display:grid;gap:6px}
+.ci{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;justify-content:stretch;white-space:normal;padding:8px 12px;min-height:52px}
+.ci i{width:12px;height:12px;border-radius:50%}
+.ci b{display:block;font-size:14px}.ci small{color:var(--mute);font-size:12px}
+.ci em{font-style:normal;color:var(--acc);font-weight:700;font-size:13px;text-align:right}
+.maplibregl-popup-content{background:#15201a;color:var(--ink);border-radius:14px;padding:12px 14px;font:14px/1.4 Manrope,sans-serif;max-width:290px}
+.maplibregl-popup-tip{border-top-color:#15201a!important;border-bottom-color:#15201a!important}
+.maplibregl-popup-close-button{color:var(--mute);font-size:20px;width:32px;height:32px}
+.pp h4{margin:0 26px 4px 0;font-size:16px}.pp p{margin:4px 0;color:#cfdad2;font-size:13px}
+.pp .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;margin:2px 4px 2px 0;background:#24342b}
+.pp .row{display:flex;gap:6px;margin-top:8px}.pp button{min-height:40px;font-size:13px;flex:1;padding:0 8px}
+.wp{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid #141a10;box-shadow:0 1px 4px #0008;font:800 11px Manrope,sans-serif;color:#141a10;display:flex;align-items:center;justify-content:center}
+.me{width:20px;height:20px;border-radius:50%;background:#2f8cff;border:3px solid #fff;box-shadow:0 0 0 6px #2f8cff44}
+.maplibregl-ctrl-attrib{font-size:10px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top">
+  <div class="brand">Алматы → Ассы<small id="sub">через Тургень</small></div>
+  <button id="b3d" class="on" aria-label="3D">3D</button>
+  <button id="bdraw" aria-label="Рисовать маршрут">✎</button>
+  <button id="bCamp" aria-label="Кемпинги"><svg width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1 1 17h18L10 1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 9 7 17h6l-3-8Z" fill="currentColor"/></svg></button>
+  <button id="bgps" aria-label="GPS">GPS</button>
+</div>
+
+<div class="rot">
+  <button data-r="-30" aria-label="Повернуть влево">⟲</button>
+  <button data-r="30" aria-label="Повернуть вправо">⟳</button>
+  <button data-t="15" aria-label="Наклонить сильнее">▲</button>
+  <button data-t="-15" aria-label="Наклонить меньше">▼</button>
+  <button id="bFly" aria-label="Облёт маршрута">▶</button>
+</div>
+<style>
+.rot{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 200px);display:flex;flex-direction:column;gap:6px}
+.rot button{background:var(--panel);width:44px;padding:0;font-size:18px}
+.rot button.on{background:var(--acc);color:#141a10}
+</style>
+
+<div id="msg" hidden></div>
+
+<section class="sheet min" id="sheet">
+  <button class="grabhit" id="grab" aria-label="Свернуть панель"><span class="grab"></span></button>
+  <div class="stats">
+    <div class="stat"><b id="sDist">–</b><span>дистанция</span></div>
+    <div class="stat"><b id="sUp">–</b><span>набор</span></div>
+    <div class="stat"><b id="sDown">–</b><span>сброс</span></div>
+    <div class="stat"><b id="sMax">–</b><span>макс. высота</span></div>
+  </div>
+  <div class="live off" id="live">
+    <div class="stat"><b id="lSpd">–</b><span>скорость, км/ч</span></div>
+    <div class="stat"><b id="lAlt">–</b><span>высота, м</span></div>
+    <div class="stat"><b id="lLeft">–</b><span>осталось</span></div>
+    <div class="stat"><b id="lEta">–</b><span>прибытие</span></div>
+    <div class="stat"><b id="lClimb">–</b><span>набор впереди</span></div>
+  </div>
+  <svg id="prof" aria-label="Профиль высот"></svg>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>до 5%</span>
+    <span><i style="background:#d7e34a"></i>5–8%</span>
+    <span><i style="background:var(--warn)"></i>8–12%</span>
+    <span><i style="background:var(--hot)"></i>круче 12%</span>
+  </div>
+  <div class="tools">
+    <button id="bSnap" class="on">По дорогам</button>
+    <button id="bUndo">Убрать точку</button>
+    <button id="bReset">Маршрут на Ассы</button>
+    <button id="bClear">Очистить</button>
+    <button id="bGpx">Скачать GPX</button>
+    <label class="btn" for="fGpx">Открыть GPX</label>
+    <input type="file" id="fGpx" accept=".gpx,application/gpx+xml" hidden>
+  </div>
+  <section id="camps" hidden>
+    <h3>Места для кемпинга</h3>
+    <div class="chips" id="cf">
+      <button data-f="all" class="on">Все</button>
+      <button data-f="car">Проедет легковая</button>
+      <button data-f="wild">Без нацпарков</button>
+      <button data-f="near">До 2 ч езды</button>
+    </div>
+    <div class="cl" id="clist"></div>
+    <p class="note">Цвет: зелёный — проедет обычная машина, жёлтый — только в сухую погоду, красный — нужен полный привод. Время езды от дома по расчёту маршрутизатора, в горах закладывайте больше. Точки «по снимку» найдены на спутнике: подъезд виден, но на месте никто не проверял.</p>
+  </section>
+  <p class="note" id="note">Точки можно перетаскивать. В режиме ✎ касание карты добавляет точку. Высоты считаются по цифровой модели рельефа, крутизна по отрезкам примерно 200 м.</p>
+</section>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const DEFAULT_WPS=[
+  [76.9060,43.2270], // дом, Шарипова
+  [77.6000,43.3710], // Тургень, въезд в ущелье
+  [77.8714,43.2253]  // обсерватория Ассы-Тургень
+];
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+const DEM='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const $=id=>document.getElementById(id);
+
+let S={wps:load('wps')||DEFAULT_WPS.slice(),snap:load('snap')??true,imported:null};
+let R={pts:[],dist:[],elev:[],total:0};          // плотная линия маршрута
+let draw=false,t3d=true,gps=null,me=null,follow=true,lastPos=null,spdHist=[],markers=[];
+
+function load(k){try{return JSON.parse(localStorage.getItem('assy_'+k))}catch(e){return null}}
+function save(){try{localStorage.setItem('assy_wps',JSON.stringify(S.wps));localStorage.setItem('assy_snap',JSON.stringify(S.snap))}catch(e){}}
+function msg(t,ms=2500){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(msg.t);msg.t=setTimeout(()=>m.hidden=true,ms)}
+
+const map=new maplibregl.Map({
+  container:'map',
+  center:[77.4,43.3],zoom:9,pitch:55,bearing:-10,maxPitch:80,
+  attributionControl:{compact:true},
+  style:{version:8,
+    sources:{
+      sat:{type:'raster',tiles:[ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Спутник © Esri, Maxar'},
+      lbl:{type:'raster',tiles:[ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19},
+      dem:{type:'raster-dem',tiles:[DEM],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Рельеф © Mapzen/AWS Terrain Tiles'},
+      hs:{type:'raster-dem',tiles:[DEM],encoding:'terrarium',tileSize:256,maxzoom:14}
+    },
+    layers:[
+      {id:'sat',type:'raster',source:'sat'},
+      {id:'hs',type:'hillshade',source:'hs',paint:{'hillshade-exaggeration':.35,'hillshade-shadow-color':'#000'}},
+      {id:'lbl',type:'raster',source:'lbl',paint:{'raster-opacity':.85}}
+    ],
+    terrain:{source:'dem',exaggeration:1.4}
+  }
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left');
+
+map.on('load',()=>{
+  map.addSource('route',{type:'geojson',data:fc([])});
+  map.addSource('mepos',{type:'geojson',data:fc([])});
+  map.addLayer({id:'route-casing',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#0b0f0c','line-width':9,'line-opacity':.7}});
+  map.addLayer({id:'route',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':5}});
+  map.addLayer({id:'hover',type:'circle',source:'mepos',paint:{'circle-radius':7,'circle-color':'#fff','circle-stroke-color':'#141a10','circle-stroke-width':3}});
+  if(S.imported)setLine(S.imported);else rebuild(true);
+});
+
+map.on('click',e=>{
+  if(!draw)return;
+  S.imported=null;S.wps.push([+e.lngLat.lng.toFixed(5),+e.lngLat.lat.toFixed(5)]);rebuild();
+});
+map.on('dragstart',()=>{follow=false});
+
+function fc(f){return{type:'FeatureCollection',features:f}}
+
+/* ---------- точки ---------- */
+function renderMarkers(){
+  markers.forEach(m=>m.remove());markers=[];
+  if(S.imported)return;
+  S.wps.forEach((p,i)=>{
+    const el=document.createElement('div');el.className='wp';
+    el.textContent=i===0?'A':i===S.wps.length-1?'Б':String(i);
+    const m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(p).addTo(map);
+    m.on('dragend',()=>{const l=m.getLngLat();S.wps[i]=[+l.lng.toFixed(5),+l.lat.toFixed(5)];rebuild()});
+    markers.push(m);
+  });
+}
+
+let reqId=0;
+async function rebuild(fit){
+  save();renderMarkers();
+  if(S.wps.length<2){setLine(S.wps.slice(),fit);return}
+  const id=++reqId;
+  let line=null;
+  if(S.snap){
+    try{
+      const q=S.wps.map(p=>p.join(',')).join(';');
+      const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+q+'?overview=full&geometries=geojson');
+      const j=await r.json();
+      if(j.code==='Ok')line=j.routes[0].geometry.coordinates;
+    }catch(e){}
+    if(!line)msg('Не удалось проложить по дорогам, показаны прямые отрезки');
+  }
+  if(id!==reqId)return;
+  setLine(line||S.wps.slice(),fit);
+}
+
+/* ---------- геометрия ---------- */
+function hav(a,b){const R=6371008,t=Math.PI/180,dl=(b[1]-a[1])*t,dn=(b[0]-a[0])*t;
+  const h=Math.sin(dl/2)**2+Math.cos(a[1]*t)*Math.cos(b[1]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function densify(line,step){
+  const out=[line[0]];
+  for(let i=1;i<line.length;i++){
+    const a=line[i-1],b=line[i],d=hav(a,b),n=Math.max(1,Math.ceil(d/step));
+    for(let k=1;k<=n;k++)out.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);
+  }
+  return out;
+}
+
+/* ---------- высоты из тайлов рельефа ---------- */
+const tiles=new Map();
+function tile(z,x,y){
+  const k=z+'/'+x+'/'+y;
+  if(!tiles.has(k))tiles.set(k,new Promise(res=>{
+    const img=new Image();img.crossOrigin='anonymous';
+    img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(img,0,0);res(g.getImageData(0,0,256,256).data)};
+    img.onerror=()=>res(null);
+    img.src=DEM.replace('{z}',z).replace('{x}',x).replace('{y}',y);
+  }));
+  return tiles.get(k);
+}
+async function elevations(pts){
+  const z=12,n=2**z,out=new Array(pts.length);
+  await Promise.all(pts.map(async(p,i)=>{
+    const lat=p[1]*Math.PI/180;
+    const xt=(p[0]+180)/360*n,yt=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*n;
+    const x=Math.floor(xt),y=Math.floor(yt),d=await tile(z,x,y);
+    if(!d){out[i]=null;return}
+    const px=Math.min(255,Math.floor((xt-x)*256)),py=Math.min(255,Math.floor((yt-y)*256)),o=(py*256+px)*4;
+    out[i]=d[o]*256+d[o+1]+d[o+2]/256-32768;
+  }));
+  for(let i=0;i<out.length;i++)if(out[i]==null)out[i]=i?out[i-1]:0;
+  // сглаживание, чтобы шум рельефа не раздувал набор
+  return out.map((v,i)=>{let s=0,c=0;for(let k=-3;k<=3;k++){const w=out[i+k];if(w!=null){s+=w;c++}}return s/c});
+}
+
+function gradeColor(g){g=Math.abs(g);return g<5?'#3ecf6e':g<8?'#d7e34a':g<12?'#ffb020':'#ff5a3c'}
+
+async function setLine(line,fit){
+  if(line.length<2){R={pts:[],dist:[],elev:[],total:0};map.getSource('route')?.setData(fc([]));stats();profile();return}
+  const raw=hav(line[0],line[line.length-1]);
+  const step=Math.max(30,Math.min(120,raw/1500));
+  const pts=densify(line,step);
+  const dist=[0];for(let i=1;i<pts.length;i++)dist.push(dist[i-1]+hav(pts[i-1],pts[i]));
+  R={pts,dist,elev:[],total:dist[dist.length-1]};
+  map.getSource('route').setData(fc([{type:'Feature',properties:{c:'#ffcc33'},geometry:{type:'LineString',coordinates:line}}]));
+  if(fit){const b=new maplibregl.LngLatBounds();line.forEach(p=>b.extend(p));map.fitBounds(b,{padding:{top:80,bottom:170,left:40,right:60},pitch:t3d?45:0,bearing:0,duration:900})}
+  stats();
+  R.elev=await elevations(pts);
+  // раскраска по крутизне кусками ~200 м
+  const feats=[];let s=0;
+  for(let i=1;i<pts.length;i++){
+    if(dist[i]-dist[s]>=200||i===pts.length-1){
+      const g=(R.elev[i]-R.elev[s])/((dist[i]-dist[s])||1)*100;
+      feats.push({type:'Feature',properties:{c:gradeColor(g)},geometry:{type:'LineString',coordinates:pts.slice(s,i+1)}});s=i;
+    }
+  }
+  map.getSource('route').setData(fc(feats));
+  stats();profile();
+}
+
+function climb(from=0){let up=0,dn=0;for(let i=from+1;i<R.elev.length;i++){const d=R.elev[i]-R.elev[i-1];d>0?up+=d:dn-=d}return{up,dn}}
+function km(m){return m>=10000?Math.round(m/1000)+' км':m>=1000?(m/1000).toFixed(1).replace('.',',')+' км':Math.round(m)+' м'}
+function stats(){
+  $('sDist').textContent=R.total?km(R.total):'–';
+  if(R.elev.length){const c=climb();$('sUp').textContent='+'+Math.round(c.up)+' м';$('sDown').textContent='−'+Math.round(c.dn)+' м';$('sMax').textContent=Math.round(Math.max(...R.elev))+' м'}
+  else ['sUp','sDown','sMax'].forEach(k=>$(k).textContent='–');
+}
+
+/* ---------- профиль высот ---------- */
+const svg=$('prof');let curIdx=-1;
+function profile(){
+  const W=svg.clientWidth||320,H=120,P=4;
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  if(!R.elev.length){svg.innerHTML='';return}
+  const mn=Math.min(...R.elev),mx=Math.max(...R.elev),sp=Math.max(50,mx-mn);
+  const X=d=>P+(W-2*P)*d/R.total,Y=e=>H-18-(H-30)*(e-mn)/sp;
+  const step=Math.max(1,Math.floor(R.pts.length/600));
+  let p='M'+X(0)+','+(H-18);
+  for(let i=0;i<R.pts.length;i+=step)p+='L'+X(R.dist[i]).toFixed(1)+','+Y(R.elev[i]).toFixed(1);
+  p+='L'+X(R.total)+','+(H-18)+'Z';
+  let h='<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcc33" stop-opacity=".55"/><stop offset="1" stop-color="#ffcc33" stop-opacity=".05"/></linearGradient></defs>';
+  h+='<path d="'+p+'" fill="url(#g)" stroke="#ffcc33" stroke-width="1.5"/>';
+  h+='<text x="'+P+'" y="12" fill="#9fb0a5" font-size="11">'+Math.round(mx)+' м</text>';
+  h+='<text x="'+P+'" y="'+(H-4)+'" fill="#9fb0a5" font-size="11">'+Math.round(mn)+' м · 0</text>';
+  h+='<text x="'+(W-P)+'" y="'+(H-4)+'" fill="#9fb0a5" font-size="11" text-anchor="end">'+km(R.total)+'</text>';
+  if(curIdx>=0){const x=X(R.dist[curIdx]);h+='<line x1="'+x+'" x2="'+x+'" y1="14" y2="'+(H-18)+'" stroke="#fff" stroke-width="1.5"/><circle cx="'+x+'" cy="'+Y(R.elev[curIdx])+'" r="4" fill="#2f8cff" stroke="#fff" stroke-width="2"/>'}
+  svg.innerHTML=h;
+}
+const roP=new ResizeObserver(profile);roP.observe(svg);
+function profPick(e){
+  if(!R.elev.length)return;
+  const r=svg.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),d=f*R.total;
+  let i=R.dist.findIndex(v=>v>=d);if(i<0)i=R.dist.length-1;
+  map.getSource('mepos').setData(fc([{type:'Feature',properties:{},geometry:{type:'Point',coordinates:R.pts[i]}}]));
+  if(!gps)curIdx=i;profile();
+  $('note').textContent=km(R.dist[i])+' от старта · '+Math.round(R.elev[i])+' м над морем';
+}
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);profPick(e)});
+svg.addEventListener('pointermove',e=>{if(e.buttons)profPick(e)});
+svg.addEventListener('pointerup',()=>{const f=map.getSource('mepos')._data;const c=f?.features?.[0]?.geometry.coordinates;if(c)map.easeTo({center:c,zoom:Math.max(map.getZoom(),13),duration:600})});
+
+/* ---------- GPS ---------- */
+function nearest(p){let bi=0,bd=1e12;for(let i=0;i<R.pts.length;i+=2){const d=hav(p,R.pts[i]);if(d<bd){bd=d;bi=i}}return{i:bi,d:bd}}
+function onPos(pos){
+  const c=pos.coords,p=[c.longitude,c.latitude],now=pos.timestamp;
+  let v=c.speed!=null&&c.speed>=0?c.speed:null;
+  if(v==null&&lastPos){const dt=(now-lastPos.t)/1000;if(dt>0)v=hav(lastPos.p,p)/dt}
+  lastPos={p,t:now};
+  if(v!=null){spdHist.push({t:now,v});spdHist=spdHist.filter(s=>now-s.t<300000)}
+  const vNow=v??0,vAvg=spdHist.length?spdHist.reduce((a,s)=>a+s.v,0)/spdHist.length:0;
+  if(!me){const el=document.createElement('div');el.className='me';me=new maplibregl.Marker({element:el}).setLngLat(p).addTo(map)}else me.setLngLat(p);
+  $('live').classList.remove('off');
+  $('lSpd').textContent=Math.round(vNow*3.6);
+  let alt=c.altitude;
+  if(R.pts.length){
+    const n=nearest(p);curIdx=n.i;
+    const left=R.total-R.dist[n.i]+(n.d>300?n.d:0);
+    $('lLeft').textContent=km(left);
+    const vEta=vAvg>1.5?vAvg:35/3.6;   // без движения считаем 35 км/ч
+    const eta=new Date(Date.now()+left/vEta*1000);
+    $('lEta').textContent=eta.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    if(R.elev.length){$('lClimb').textContent='+'+Math.round(climb(n.i).up)+' м';if(alt==null)alt=R.elev[n.i]}
+    if(n.d>300)$('note').textContent='Вы в '+km(n.d)+' от линии маршрута';
+    profile();
+  }
+  $('lAlt').textContent=alt!=null?Math.round(alt):'–';
+  if(follow)map.easeTo({center:p,zoom:Math.max(map.getZoom(),14),bearing:c.heading!=null&&vNow>2?c.heading:map.getBearing(),duration:800});
+}
+$('bgps').onclick=()=>{
+  if(gps!=null){navigator.geolocation.clearWatch(gps);gps=null;$('bgps').classList.remove('on');$('live').classList.add('off');return}
+  if(!navigator.geolocation){msg('Геолокация недоступна в этом браузере');return}
+  follow=true;
+  gps=navigator.geolocation.watchPosition(onPos,e=>{msg(e.code===1?'Разрешите доступ к геопозиции в настройках Safari':'Нет сигнала GPS');},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+  $('bgps').classList.add('on');msg('Слежу за позицией. Перетащите карту, чтобы перестать следовать');
+};
+
+/* ---------- кнопки ---------- */
+$('b3d').onclick=()=>{t3d=!t3d;$('b3d').classList.toggle('on',t3d);
+  if(t3d){map.setTerrain({source:'dem',exaggeration:1.4});map.easeTo({pitch:60})}else{map.setTerrain(null);map.easeTo({pitch:0,bearing:0})}};
+$('bdraw').onclick=()=>{draw=!draw;$('bdraw').classList.toggle('on',draw);map.getCanvas().style.cursor=draw?'crosshair':'';msg(draw?'Касайтесь карты, чтобы добавлять точки':'Рисование выключено')};
+$('bSnap').onclick=()=>{S.snap=!S.snap;$('bSnap').classList.toggle('on',S.snap);if(!S.imported)rebuild()};
+$('bSnap').classList.toggle('on',S.snap);
+$('bUndo').onclick=()=>{if(S.imported)return;S.wps.pop();rebuild()};
+$('bClear').onclick=()=>{S.imported=null;S.wps=[];curIdx=-1;rebuild();$('sub').textContent='свой маршрут'};
+$('bReset').onclick=()=>{S.imported=null;S.wps=DEFAULT_WPS.slice();curIdx=-1;$('sub').textContent='через Тургень';rebuild(true)};
+document.querySelectorAll('.rot [data-r]').forEach(b=>b.onclick=()=>map.easeTo({bearing:map.getBearing()+(+b.dataset.r),duration:500}));
+document.querySelectorAll('.rot [data-t]').forEach(b=>b.onclick=()=>map.easeTo({pitch:Math.max(0,Math.min(80,map.getPitch()+(+b.dataset.t))),duration:500}));
+// Option/Alt + перетаскивание мышью или тачпадом — поворот и наклон
+{let d=null;const cv=map.getCanvasContainer();
+ cv.addEventListener('pointerdown',e=>{if(e.altKey){d={x:e.clientX,y:e.clientY,b:map.getBearing(),p:map.getPitch()};map.dragPan.disable();e.preventDefault()}},true);
+ window.addEventListener('pointermove',e=>{if(d)map.jumpTo({bearing:d.b+(e.clientX-d.x)*.4,pitch:Math.max(0,Math.min(80,d.p-(e.clientY-d.y)*.3))})});
+ window.addEventListener('pointerup',()=>{if(d){d=null;map.dragPan.enable()}});}
+// облёт: камера летит вдоль маршрута
+let fly=null;
+$('bFly').onclick=()=>{
+  if(fly){cancelAnimationFrame(fly);fly=null;$('bFly').classList.remove('on');return}
+  if(R.pts.length<2)return;
+  follow=false;$('bFly').classList.add('on');
+  const dur=60000,t0=performance.now(),N=R.pts.length;
+  const step=now=>{
+    const f=Math.min(1,(now-t0)/dur),i=Math.floor(f*(N-1)),j=Math.min(N-1,i+Math.max(5,Math.floor(N/60)));
+    const a=R.pts[i],b=R.pts[j],br=Math.atan2((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1])*180/Math.PI;
+    let db=((br-map.getBearing()+540)%360)-180;
+    map.jumpTo({center:a,zoom:13.2,pitch:65,bearing:map.getBearing()+db*.04});
+    curIdx=i;if(i%10===0)profile();
+    if(f<1)fly=requestAnimationFrame(step);else{fly=null;$('bFly').classList.remove('on')}
+  };
+  map.jumpTo({center:R.pts[0],zoom:13.2,pitch:65});fly=requestAnimationFrame(step);
+};
+$('grab').onclick=()=>$('sheet').classList.toggle('min');
+
+/* ---------- кемпинги ---------- */
+// acc: ok — легковая, dry — в сухую погоду, x4 — нужен полный привод; park: в нацпарке/платно
+const CAMPS=[
+ {n:'Ушконыр, озеро на плато',la:43.045,lo:76.49,km:56,h:1.2,acc:'dry',park:0,src:'по снимку',d:'Маленькое озеро с плотиной на открытом плато над Каскеленом. Грунтовки по всему плато, ровные луга. Ветрено, летом пасутся стада.'},
+ {n:'Водохранилище Курты, полуостров',la:43.8226,lo:76.3576,km:96,h:1.5,acc:'dry',park:0,src:'по снимку',d:'Изрезанный берег с десятком мысов, к каждому подходит своя колея. Малолюдно, ровная степь у воды. Тени нет.'},
+ {n:'Капшагай, восточный берег',la:43.9315,lo:77.3967,km:124,h:1.8,acc:'dry',park:0,src:'по снимку',d:'Длинный пляж у Шенгельды, вдоль берега колеи. Последний километр по грунту и местами песку — не съезжайте в мягкий песок у воды.'},
+ {n:'Река Или у Тамгалы-Тас',la:44.0654,lo:76.9952,km:110,h:2.2,acc:'dry',park:0,src:'отчёт + снимок',d:'Восточный берег Или в скальном каньоне, рядом петроглифы Тамгалы-Тас. С трассы по грунтовке через холмы.'},
+ {n:'Тургень, лагерь у Батана',la:43.2411,lo:77.7632,km:93,h:1.9,acc:'ok',park:1,src:'сайт парка',d:'Нацпарк: ночёвка только в лицензированном лагере в их палатках, июнь–август, около 26 000 ₸ в сутки с едой. Свою палатку ставить нельзя. До Батана асфальт.'},
+ {n:'Плато Ассы',la:43.22,lo:77.90,km:113,h:3.7,acc:'dry',park:1,src:'отчёты',d:'Высокогорные луга около 2400 м. После Батана грунтовка и серпантин. Территория нацпарка — правила ночёвки уточните на въезде. Погода меняется быстро.'},
+ {n:'Бартогай, восточный берег',la:43.3638,lo:78.5195,km:193,h:2.6,acc:'dry',park:0,src:'отчёт + снимок',d:'Террасы над бирюзовым водохранилищем, к ним спускаются колеи. Около 16 км грунтовки, последние сотни метров по бездорожью.'},
+ {n:'Чарын, Долина замков',la:43.3546,lo:79.0643,km:215,h:3.3,acc:'ok',park:1,src:'сайт парка',d:'Экопарк у края каньона: вход платный, по словам парка можно ставить свою палатку; есть бунгало и юрты.'},
+ {n:'Край Жёлтого каньона',la:43.3545,lo:79.1222,km:256,h:5.0,acc:'dry',park:0,src:'отчёт + снимок',d:'Плато над каньоном Чарына с видом вниз. До края доезжает и неполноприводная машина, спуск в каньон только на 4×4.'},
+ {n:'Чарынская ясеневая роща',la:43.55,lo:79.30,km:236,h:3.3,acc:'ok',park:1,src:'по снимку',d:'Тенистый пойменный лес вдоль Чарына, рядом дорога. Это часть нацпарка — ночёвка в отведённых местах и с оплатой.'},
+ {n:'Кольсай, нижнее озеро',la:42.996,lo:78.325,km:295,h:5.3,acc:'ok',park:1,src:'сайт парка',d:'Асфальт до самого озера. Ночёвка только в отведённых местах с оплатой, есть юрты. Купаться в озёрах нельзя.'},
+ {n:'Кольсай, у реки ниже озера',la:43.0151,lo:78.3422,km:292,h:5.2,acc:'ok',park:1,src:'отчёт',d:'Стоянка у реки в еловом ущелье ниже озёр. В нацпарке — уточните зоны и сбор на въезде.'},
+ {n:'Озеро Каинды',la:42.9846,lo:78.466,km:275,h:4.8,acc:'x4',park:1,src:'сайт парка',d:'Затопленный лес. Последние 10–12 км только на внедорожнике: из Саты ездят на местных 4×4 за 10–15 тыс. ₸ туда-обратно.'},
+ {n:'Тузколь, западный берег',la:43.003,lo:79.968,km:333,h:5.6,acc:'dry',park:0,src:'по снимку',d:'Солёное озеро в степи, при ясной погоде виден Хан-Тенгри. Ровные луга у воды, колеи с севера. Очень малолюдно, ночью холодно даже летом.'},
+ {n:'Алтын-Эмель',la:43.9907,lo:79.2408,km:329,h:5.9,acc:'dry',park:1,src:'отчёт',d:'Нацпарк: нужен пропуск, ночёвка только в разрешённых зонах, регистрируетесь при покупке. Дороги грунтовые, но проходимы без полного привода.'}
+];
+const ACC={ok:'легковая проедет',dry:'в сухую погоду',x4:'нужен 4×4'};
+const tent='<svg width="16" height="14" viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1 1 17h18L10 1Z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 9 7 17h6l-3-8Z" fill="#fff"/></svg>';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let campOn=false,campMk=[],cf='all';
+function campHtml(c,i){
+  return '<div class="pp"><h4>'+esc(c.n)+'</h4>'+
+   '<span class="tag">'+ACC[c.acc]+'</span><span class="tag">'+(c.park?'нацпарк / платно':'дикое место')+'</span><span class="tag">'+esc(c.src)+'</span>'+
+   '<p>≈ '+c.km+' км, '+String(c.h).replace('.',',')+' ч от дома</p><p>'+esc(c.d)+'</p>'+
+   '<p style="color:#9fb0a5">'+c.la.toFixed(4)+', '+c.lo.toFixed(4)+'</p>'+
+   '<div class="row"><button data-go="'+i+'">Маршрут сюда</button><button data-look="'+i+'">Смотреть в 3D</button></div></div>';
+}
+function look(c,cb){map.flyTo({center:[c.lo,c.la],zoom:14.6,pitch:55,bearing:map.getBearing(),padding:{top:60,bottom:140,left:0,right:0},duration:2200,essential:true});if(cb)map.once('moveend',cb)}
+function goTo(c){S.imported=null;S.wps=[DEFAULT_WPS[0],[c.lo,c.la]];$('sub').textContent=c.n;curIdx=-1;rebuild(true)}
+function popup(i){const c=CAMPS[i];campMk[i].getPopup().addTo(map);}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'),l=e.target.closest('[data-look]');
+  if(g)goTo(CAMPS[+g.dataset.go]);if(l)look(CAMPS[+l.dataset.look]);
+});
+function campList(){
+  const f={all:()=>1,car:c=>c.acc==='ok',wild:c=>!c.park,near:c=>c.h<=2.2}[cf];
+  $('clist').innerHTML=CAMPS.map((c,i)=>[c,i]).filter(([c])=>f(c)).sort((a,b)=>a[0].h-b[0].h).map(([c,i])=>
+   '<button class="ci" data-ci="'+i+'"><i style="background:'+({ok:'#2fa85a',dry:'#d99a16',x4:'#d6452c'})[c.acc]+'"></i><span><b>'+esc(c.n)+'</b><small>'+(c.park?'нацпарк':'дикое')+' · '+ACC[c.acc]+' · '+esc(c.src)+'</small></span><em>'+String(c.h).replace('.',',')+' ч</em></button>').join('');
+  campMk.forEach((m,i)=>{m.getElement().hidden=!f(CAMPS[i])});
+}
+$('clist').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const i=+b.dataset.ci;$('sheet').classList.add('min');campMk.forEach(m=>m.getPopup().isOpen()&&m.togglePopup());look(CAMPS[i]);campMk[i].togglePopup()};
+$('cf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;cf=b.dataset.f;[...$('cf').children].forEach(x=>x.classList.toggle('on',x===b));campList()};
+$('bCamp').onclick=()=>{
+  campOn=!campOn;$('bCamp').classList.toggle('on',campOn);$('camps').hidden=!campOn;
+  if(campOn){
+    if(!campMk.length)campMk=CAMPS.map((c,i)=>{const el=document.createElement('div');el.className='camp '+(c.acc==='x4'?'x4':c.acc);el.innerHTML=tent;el.title=c.n;
+      return new maplibregl.Marker({element:el,anchor:'bottom-left'}).setLngLat([c.lo,c.la]).setPopup(new maplibregl.Popup({anchor:'top',offset:[16,6],maxWidth:'300px'}).setHTML(campHtml(c,i)))});
+    campMk.forEach(m=>m.addTo(map));campList();
+    const b=new maplibregl.LngLatBounds();CAMPS.forEach(c=>b.extend([c.lo,c.la]));b.extend(DEFAULT_WPS[0]);
+    map.fitBounds(b,{padding:{top:80,bottom:200,left:40,right:70},pitch:0,bearing:0,duration:900});
+    $('sheet').classList.remove('min');
+  }else campMk.forEach(m=>m.remove());
+};
+
+$('bGpx').onclick=()=>{
+  if(!R.pts.length){msg('Маршрут пуст');return}
+  const step=Math.max(1,Math.floor(R.pts.length/2000));
+  let s='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Маршруты" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+$('sub').textContent.replace(/[<&]/g,'')+'</name><trkseg>\n';
+  for(let i=0;i<R.pts.length;i+=step){const p=R.pts[i];s+='<trkpt lat="'+p[1].toFixed(6)+'" lon="'+p[0].toFixed(6)+'">'+(R.elev[i]!=null?'<ele>'+R.elev[i].toFixed(1)+'</ele>':'')+'</trkpt>\n'}
+  s+='</trkseg></trk></gpx>';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:'application/gpx+xml'}));a.download='route.gpx';document.body.appendChild(a);a.click();a.remove();
+};
+$('fGpx').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const x=new DOMParser().parseFromString(await f.text(),'application/xml');
+  const line=[...x.querySelectorAll('trkpt,rtept')].map(n=>[+n.getAttribute('lon'),+n.getAttribute('lat')]).filter(p=>isFinite(p[0])&&isFinite(p[1]));
+  if(line.length<2){msg('В файле нет точек трека');return}
+  S.imported=line;$('sub').textContent=f.name.replace(/\.gpx$/i,'');renderMarkers();setLine(line,true);e.target.value='';
+};
+}
+</script>
+</body>
+</html>
