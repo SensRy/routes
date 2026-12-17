@@ -27,7 +27,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .top button{background:var(--panel);backdrop-filter:blur(6px)}
 .top button.on{background:var(--acc);color:#141a10}
 .maplibregl-ctrl-top-right{top:calc(env(safe-area-inset-top,0px) + 62px)}
-.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);backdrop-filter:blur(10px);border-radius:18px 18px 0 0;padding:8px max(14px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(14px,env(safe-area-inset-right,0px));max-height:62vh;overflow-y:auto;transition:transform .25s}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);backdrop-filter:blur(10px);border-radius:18px 18px 0 0;padding:8px max(14px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(14px,env(safe-area-inset-right,0px));max-height:50vh;overflow-y:auto;overscroll-behavior:contain;transition:transform .25s}
 .sheet.min{transform:translateY(calc(100% - 128px - env(safe-area-inset-bottom,0px)))}
 .grab{width:44px;height:5px;border-radius:3px;background:#3c4d43;margin:2px auto 8px;border:0;padding:0;min-height:5px;display:block}
 .grabhit{display:block;width:100%;background:none;border:0;min-height:22px;padding:0}
@@ -37,7 +37,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .stat span{color:var(--mute);font-size:12px}
 .live{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .live .stat b{font-size:22px;color:var(--acc)}
-.live.off{opacity:.45}
+.live.off{display:none}
 @media(max-width:420px){.live{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:18px}.live .stat b{font-size:20px}}
 #prof{width:100%;height:120px;display:block;margin-top:10px;touch-action:none}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}
@@ -67,6 +67,14 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wp{width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid #141a10;box-shadow:0 1px 4px #0008;font:800 11px Manrope,sans-serif;color:#141a10;display:flex;align-items:center;justify-content:center}
 .me{width:20px;height:20px;border-radius:50%;background:#2f8cff;border:3px solid #fff;box-shadow:0 0 0 6px #2f8cff44}
 .maplibregl-ctrl-attrib{font-size:10px}
+@media(min-width:900px){
+ .sheet{left:12px;right:auto;bottom:12px;top:calc(env(safe-area-inset-top,0px) + 70px);width:390px;max-height:none;border-radius:16px;padding:8px 14px 12px}
+ .sheet.min{top:auto;max-height:118px;overflow:hidden;transform:none}
+ .live{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .stat b{font-size:18px}
+ .maplibregl-ctrl-bottom-left{left:412px}
+}
+
 </style>
 </head>
 <body>
@@ -206,6 +214,8 @@ map.on('click',e=>{
 });
 map.on('dragstart',()=>{follow=false});
 
+const wide=()=>innerWidth>=900;
+const pad=(b=170)=>wide()?{top:80,bottom:40,left:430,right:70}:{top:80,bottom:b,left:40,right:60};
 function fc(f){return{type:'FeatureCollection',features:f}}
 
 /* ---------- точки ---------- */
@@ -289,7 +299,7 @@ async function setLine(line,fit){
   const dist=[0];for(let i=1;i<pts.length;i++)dist.push(dist[i-1]+hav(pts[i-1],pts[i]));
   R={pts,dist,elev:[],total:dist[dist.length-1]};
   map.getSource('route').setData(fc([{type:'Feature',properties:{c:'#ffcc33'},geometry:{type:'LineString',coordinates:line}}]));
-  if(fit){const b=new maplibregl.LngLatBounds();line.forEach(p=>b.extend(p));map.fitBounds(b,{padding:{top:80,bottom:170,left:40,right:60},pitch:t3d?45:0,bearing:0,duration:900})}
+  if(fit){const b=new maplibregl.LngLatBounds();line.forEach(p=>b.extend(p));map.fitBounds(b,{padding:pad(),pitch:t3d?45:0,bearing:0,duration:900})}
   stats();
   R.elev=await elevations(pts);
   // раскраска по крутизне кусками ~200 м
@@ -401,7 +411,7 @@ function rlist(){
   $('rlist').innerHTML=PRESETS.map((r,i)=>row(r,'p'+i)).join('')+mine.map((r,i)=>row(r,'m'+i,1)).join('');
 }
 function loadRoute(r){S.imported=r.line||null;S.snap=r.snap??true;$('bSnap').classList.toggle('on',S.snap);S.wps=r.w.map(p=>p.slice());curIdx=-1;$('sub').textContent=r.n;
-  if(S.imported){renderMarkers();setLine(S.imported,true)}else rebuild(true);$('sheet').classList.add('min')}
+  if(S.imported){renderMarkers();setLine(S.imported,true)}else rebuild(true);if(!wide())$('sheet').classList.add('min')}
 $('rlist').onclick=e=>{const d=e.target.closest('[data-del]');if(d){mine.splice(+d.dataset.del.slice(1),1);try{localStorage.setItem('assy_routes',JSON.stringify(mine))}catch(x){}rlist();return}
   const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r;loadRoute(k[0]==='p'?PRESETS[+k.slice(1)]:mine[+k.slice(1)])};
 $('rsave').onsubmit=e=>{e.preventDefault();const n=$('rname').value.trim()||$('sub').textContent;
@@ -466,7 +476,7 @@ function campHtml(c,i){
    '<p style="color:#9fb0a5">'+c.la.toFixed(4)+', '+c.lo.toFixed(4)+'</p>'+
    '<div class="row"><button data-go="'+i+'">Маршрут сюда</button><button data-look="'+i+'">Смотреть в 3D</button></div></div>';
 }
-function look(c,cb){map.flyTo({center:[c.lo,c.la],zoom:14.6,pitch:55,bearing:map.getBearing(),padding:{top:60,bottom:140,left:0,right:0},duration:2200,essential:true});if(cb)map.once('moveend',cb)}
+function look(c,cb){map.flyTo({center:[c.lo,c.la],zoom:14.6,pitch:55,bearing:map.getBearing(),padding:wide()?{top:60,bottom:0,left:400,right:0}:{top:60,bottom:140,left:0,right:0},duration:2200,essential:true});if(cb)map.once('moveend',cb)}
 function goTo(c){S.imported=null;S.wps=[DEFAULT_WPS[0],[c.lo,c.la]];$('sub').textContent=c.n;curIdx=-1;rebuild(true)}
 function popup(i){const c=CAMPS[i];campMk[i].getPopup().addTo(map);}
 document.addEventListener('click',e=>{
@@ -479,7 +489,7 @@ function campList(){
    '<button class="ci" data-ci="'+i+'"><i style="background:'+({ok:'#2fa85a',dry:'#d99a16',x4:'#d6452c'})[c.acc]+'"></i><span><b>'+esc(c.n)+'</b><small>'+(c.park?'нацпарк':'дикое')+' · '+ACC[c.acc]+' · '+esc(c.src)+'</small></span><em>'+String(c.h).replace('.',',')+' ч</em></button>').join('');
   campMk.forEach((m,i)=>{m.getElement().hidden=!f(CAMPS[i])});
 }
-$('clist').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const i=+b.dataset.ci;$('sheet').classList.add('min');campMk.forEach(m=>m.getPopup().isOpen()&&m.togglePopup());look(CAMPS[i]);campMk[i].togglePopup()};
+$('clist').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;const i=+b.dataset.ci;if(!wide())$('sheet').classList.add('min');campMk.forEach(m=>m.getPopup().isOpen()&&m.togglePopup());look(CAMPS[i]);campMk[i].togglePopup()};
 $('cf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;cf=b.dataset.f;[...$('cf').children].forEach(x=>x.classList.toggle('on',x===b));campList()};
 $('bCamp').onclick=()=>{
   campOn=!campOn;$('bCamp').classList.toggle('on',campOn);$('camps').hidden=!campOn;
@@ -488,7 +498,7 @@ $('bCamp').onclick=()=>{
       return new maplibregl.Marker({element:el,anchor:'bottom-left'}).setLngLat([c.lo,c.la]).setPopup(new maplibregl.Popup({anchor:'top',offset:[16,6],maxWidth:'300px'}).setHTML(campHtml(c,i)))});
     campMk.forEach(m=>m.addTo(map));campList();
     const b=new maplibregl.LngLatBounds();CAMPS.forEach(c=>b.extend([c.lo,c.la]));b.extend(DEFAULT_WPS[0]);
-    map.fitBounds(b,{padding:{top:80,bottom:200,left:40,right:70},pitch:0,bearing:0,duration:900});
+    map.fitBounds(b,{padding:pad(200),pitch:0,bearing:0,duration:900});
     $('sheet').classList.remove('min');
   }else campMk.forEach(m=>m.remove());
 };
