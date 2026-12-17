@@ -48,7 +48,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .camp{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px #0009;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .camp svg{transform:rotate(45deg)}
 .camp.ok{background:#2fa85a}.camp.dry{background:#d99a16}.camp.x4{background:#d6452c}
-#camps[hidden],.camp[hidden]{display:none}
+#camps[hidden],#routes[hidden],.camp[hidden]{display:none}
+#routes h3{margin:14px 0 6px;font-size:16px}
 #camps h3{margin:14px 0 6px;font-size:16px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 .chips button{min-height:36px;font-size:13px;padding:0 10px}
@@ -119,12 +120,21 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div class="tools">
     <button id="bSnap" class="on">По дорогам</button>
     <button id="bUndo">Убрать точку</button>
-    <button id="bReset">Маршрут на Ассы</button>
+    <button id="bRoutes">Маршруты</button>
     <button id="bClear">Очистить</button>
     <button id="bGpx">Скачать GPX</button>
     <label class="btn" for="fGpx">Открыть GPX</label>
     <input type="file" id="fGpx" accept=".gpx,application/gpx+xml" hidden>
   </div>
+  <section id="routes" hidden>
+    <h3>Маршруты</h3>
+    <div class="cl" id="rlist"></div>
+    <form id="rsave" class="tools">
+      <input id="rname" placeholder="Название текущего маршрута" style="font:inherit;font-size:16px;flex:1;min-width:0;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#101813;color:var(--ink);padding:0 12px">
+      <button type="submit">Сохранить</button>
+    </form>
+    <p class="note">Маршрут до любого кемпинга строится кнопкой «Маршрут сюда» в его карточке. Свой маршрут: включите ✎ и ставьте точки по карте; если дороги нет в картах (как от Бартогая на Ассы), выключите «По дорогам» и ведите точки по колее на снимке. Сохранённые маршруты хранятся в этом браузере.</p>
+  </section>
   <section id="camps" hidden>
     <h3>Места для кемпинга</h3>
     <div class="chips" id="cf">
@@ -378,7 +388,28 @@ $('bSnap').onclick=()=>{S.snap=!S.snap;$('bSnap').classList.toggle('on',S.snap);
 $('bSnap').classList.toggle('on',S.snap);
 $('bUndo').onclick=()=>{if(S.imported)return;S.wps.pop();rebuild()};
 $('bClear').onclick=()=>{S.imported=null;S.wps=[];curIdx=-1;rebuild();$('sub').textContent='свой маршрут'};
-$('bReset').onclick=()=>{S.imported=null;S.wps=DEFAULT_WPS.slice();curIdx=-1;$('sub').textContent='через Тургень';rebuild(true)};
+const PRESETS=[
+ {n:'Алматы → Ассы через Тургень',d:'≈108 км · основной путь, грунтовка после Батана',w:DEFAULT_WPS},
+ {n:'Алматы → Бартогай',d:'≈193 км · через Шелек, последние ~16 км грунт',w:[DEFAULT_WPS[0],[78.5195,43.3638]]},
+ {n:'Алматы → Чарын, Долина замков',d:'≈215 км · асфальт и грунт',w:[DEFAULT_WPS[0],[79.0643,43.3546]]},
+ {n:'Алматы → Кольсай',d:'≈295 км · асфальт до озера',w:[DEFAULT_WPS[0],[78.325,42.996]]},
+ {n:'Кольцо: Чарын → Кольсай → Алматы',d:'на 2 дня · Долина замков, Саты, Кольсай',w:[DEFAULT_WPS[0],[79.0643,43.3546],[78.325,42.996],DEFAULT_WPS[0]]}
+];
+let mine=[];try{mine=JSON.parse(localStorage.getItem('assy_routes'))||[]}catch(e){}
+function rlist(){
+  const row=(r,k,del)=>'<div style="display:flex;gap:6px"><button class="ci" style="flex:1;grid-template-columns:minmax(0,1fr)" data-r="'+k+'"><span><b>'+esc(r.n)+'</b><small>'+esc(r.d||((r.w.length)+' точек'))+'</small></span></button>'+(del?'<button data-del="'+k+'" aria-label="Удалить">✕</button>':'')+'</div>';
+  $('rlist').innerHTML=PRESETS.map((r,i)=>row(r,'p'+i)).join('')+mine.map((r,i)=>row(r,'m'+i,1)).join('');
+}
+function loadRoute(r){S.imported=r.line||null;S.snap=r.snap??true;$('bSnap').classList.toggle('on',S.snap);S.wps=r.w.map(p=>p.slice());curIdx=-1;$('sub').textContent=r.n;
+  if(S.imported){renderMarkers();setLine(S.imported,true)}else rebuild(true);$('sheet').classList.add('min')}
+$('rlist').onclick=e=>{const d=e.target.closest('[data-del]');if(d){mine.splice(+d.dataset.del.slice(1),1);try{localStorage.setItem('assy_routes',JSON.stringify(mine))}catch(x){}rlist();return}
+  const b=e.target.closest('[data-r]');if(!b)return;const k=b.dataset.r;loadRoute(k[0]==='p'?PRESETS[+k.slice(1)]:mine[+k.slice(1)])};
+$('rsave').onsubmit=e=>{e.preventDefault();const n=$('rname').value.trim()||$('sub').textContent;
+  if(!S.imported&&S.wps.length<2){msg('Сначала поставьте хотя бы две точки');return}
+  mine.push({n,d:R.total?km(R.total):'',w:S.wps.map(p=>p.slice()),snap:S.snap,line:S.imported});
+  try{localStorage.setItem('assy_routes',JSON.stringify(mine))}catch(x){msg('Браузер не дал сохранить')}
+  $('rname').value='';rlist();msg('Маршрут сохранён')};
+$('bRoutes').onclick=()=>{const h=!$('routes').hidden;$('routes').hidden=h;$('bRoutes').classList.toggle('on',!h);if(!h)rlist()};
 document.querySelectorAll('.rot [data-r]').forEach(b=>b.onclick=()=>map.easeTo({bearing:map.getBearing()+(+b.dataset.r),duration:500}));
 document.querySelectorAll('.rot [data-t]').forEach(b=>b.onclick=()=>map.easeTo({pitch:Math.max(0,Math.min(80,map.getPitch()+(+b.dataset.t))),duration:500}));
 // Option/Alt + перетаскивание мышью или тачпадом — поворот и наклон
